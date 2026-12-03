@@ -10,18 +10,51 @@ export default function ReportsPage() {
     const today = new Date();
     return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
   });
+  const [dateSelection, setDateSelection] = useState('day'); // day | month | months
+  const [selectedMonth, setSelectedMonth] = useState(() => selectedDate.slice(0, 7));
+  const [startMonth, setStartMonth] = useState(() => selectedDate.slice(0, 7));
+  const [endMonth, setEndMonth] = useState(() => selectedDate.slice(0, 7));
   const [reportData, setReportData] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
   useEffect(() => {
     loadReport();
-  }, [period, selectedDate]);
+  }, [period, selectedDate, dateSelection, selectedMonth, startMonth, endMonth]);
+
+  const getSelectedRange = () => {
+    if (dateSelection === 'day') {
+      return { startDate: selectedDate, endDate: selectedDate };
+    }
+
+    if (dateSelection === 'month') {
+      const [year, month] = selectedMonth.split('-').map(Number);
+      const lastDay = new Date(year, month, 0).getDate();
+      return {
+        startDate: `${selectedMonth}-01`,
+        endDate: `${selectedMonth}-${String(lastDay).padStart(2, '0')}`,
+      };
+    }
+
+    const [startYear, startMonthNumber] = startMonth.split('-').map(Number);
+    const [endYear, endMonthNumber] = endMonth.split('-').map(Number);
+    const lastDay = new Date(endYear, endMonthNumber, 0).getDate();
+    return {
+      startDate: `${startMonth}-01`,
+      endDate: `${endMonth}-${String(lastDay).padStart(2, '0')}`,
+      isValid: new Date(startYear, startMonthNumber - 1, 1) <= new Date(endYear, endMonthNumber - 1, 1),
+    };
+  };
 
   const loadReport = async () => {
+    const range = getSelectedRange();
+    if (range.isValid === false) {
+      setReportData(null);
+      return;
+    }
     setIsLoading(true);
     try {
-      const res = await api.getReports({ period, startDate: selectedDate, endDate: selectedDate });
+      const res = await api.getReports({ period, startDate: range.startDate, endDate: range.endDate });
       setReportData(res.data);
     } catch (err) {
       setErrorMessage(err.message || 'Error generating report');
@@ -30,7 +63,12 @@ export default function ReportsPage() {
     }
   };
 
-  const reportLabel = selectedDate || (period === 'daily' ? 'Today' : period === 'weekly' ? 'Past 7 Days' : 'Past 30 Days');
+  const selectedRange = getSelectedRange();
+  const reportLabel = dateSelection === 'day'
+    ? selectedDate
+    : dateSelection === 'month'
+      ? selectedMonth
+      : `${startMonth} to ${endMonth}`;
   const formatPeakHour = (hour) => {
     const numericHour = Number(hour);
     const suffix = numericHour >= 12 ? 'PM' : 'AM';
@@ -97,9 +135,38 @@ export default function ReportsPage() {
         <h1 className="pos-panel-title" style={{ fontSize: '18px' }}>Store Performance & Reports</h1>
         <div className="report-toolbar-actions">
           <label className="report-date-picker">
-            <span>Report date</span>
-            <input type="date" value={selectedDate} onChange={(event) => setSelectedDate(event.target.value)} />
+            <span>Period</span>
+            <select value={dateSelection} onChange={(event) => setDateSelection(event.target.value)}>
+              <option value="day">Single day</option>
+              <option value="month">Whole month</option>
+              <option value="months">Multiple months</option>
+            </select>
           </label>
+          {dateSelection === 'day' && (
+            <label className="report-date-picker">
+              <span>Report date</span>
+              <input type="date" value={selectedDate} onChange={(event) => setSelectedDate(event.target.value)} />
+            </label>
+          )}
+          {dateSelection === 'month' && (
+            <label className="report-date-picker">
+              <span>Month</span>
+              <input type="month" value={selectedMonth} onChange={(event) => setSelectedMonth(event.target.value)} />
+            </label>
+          )}
+          {dateSelection === 'months' && (
+            <>
+              <label className="report-date-picker">
+                <span>From month</span>
+                <input type="month" value={startMonth} onChange={(event) => setStartMonth(event.target.value)} />
+              </label>
+              <label className="report-date-picker">
+                <span>To month</span>
+                <input type="month" value={endMonth} min={startMonth} onChange={(event) => setEndMonth(event.target.value)} />
+              </label>
+            </>
+          )}
+          {selectedRange.isValid === false && <span style={{ color: 'var(--error)', fontSize: '12px' }}>End month must be after start month.</span>}
           <span className="export-toolbar-divider" />
           <button className="btn btn-secondary btn-sm" onClick={exportSalesCsv} disabled={!reportData}>Export CSV</button>
           <button className="btn btn-primary btn-sm" onClick={printSalesReport} disabled={!reportData}>Print / PDF</button>
