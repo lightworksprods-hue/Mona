@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { api } from '../services/api';
 import AlertToast from '../components/AlertToast';
 import { formatCurrency, formatQuantity } from '../utils/formatters';
@@ -17,6 +17,7 @@ export default function ReportsPage() {
   const [reportData, setReportData] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [showDailyReport, setShowDailyReport] = useState(false);
 
   useEffect(() => {
     loadReport();
@@ -129,11 +130,14 @@ export default function ReportsPage() {
     });
   };
 
+  if (showDailyReport) return <DailySalesReport onBack={() => setShowDailyReport(false)} />;
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
       <div className="pos-panel-header" style={{ borderRadius: 'var(--radius-sm)' }}>
         <h1 className="pos-panel-title" style={{ fontSize: '18px' }}>Store Performance & Reports</h1>
         <div className="report-toolbar-actions">
+          <button className="btn btn-secondary btn-sm" onClick={() => setShowDailyReport(true)}>Daily print layout</button>
           <label className="report-date-picker">
             <span>Period</span>
             <select value={dateSelection} onChange={(event) => setDateSelection(event.target.value)}>
@@ -318,6 +322,58 @@ export default function ReportsPage() {
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+function DailySalesReport({ onBack }) {
+  const [month, setMonth] = useState(new Date().toISOString().slice(0, 7));
+  const [paperSize, setPaperSize] = useState('A4');
+  const [search, setSearch] = useState('');
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const monthInputRef = useRef(null);
+  const range = useMemo(() => {
+    const [year, monthNumber] = month.split('-').map(Number);
+    const lastDay = new Date(year, monthNumber, 0).getDate();
+    return { startDate: `${month}-01`, endDate: `${month}-${String(lastDay).padStart(2, '0')}` };
+  }, [month]);
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    api.getReports({ period: 'monthly', ...range }).then((response) => {
+      if (!cancelled) setData(response.data);
+    }).catch((err) => {
+      if (!cancelled) setError(err.message || 'Unable to load daily report');
+    }).finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [range]);
+  const rows = useMemo(() => {
+    if (!data) return [];
+    const totals = new Map((data.dailySales || []).map((day) => [day.date.slice(0, 10), day]));
+    const result = [];
+    const cursor = new Date(`${range.startDate}T00:00:00`);
+    const end = new Date(`${range.endDate}T00:00:00`);
+    while (cursor <= end) {
+      const date = `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, '0')}-${String(cursor.getDate()).padStart(2, '0')}`;
+      const value = totals.get(date) || {};
+      result.push({ date, sales: Number(value.totalSales || 0), profit: Number(value.profit || 0) });
+      cursor.setDate(cursor.getDate() + 1);
+    }
+    return result.filter((row) => !search || row.date.includes(search) || row.date.toLowerCase().includes(search.toLowerCase()));
+  }, [data, range, search]);
+  const readableDate = (value) => new Date(`${value}T00:00:00`).toLocaleDateString('en-PH', { day: '2-digit', weekday: 'long', month: 'short', year: 'numeric' });
+  const total = rows.reduce((sum, row) => ({ sales: sum.sales + row.sales, profit: sum.profit + row.profit }), { sales: 0, profit: 0 });
+
+  return (
+    <div className="daily-report-page">
+      <div className="daily-report-header"><div><span className="daily-report-eyebrow">REPORTS / DAILY PERFORMANCE</span><h1>Daily Sales Summary</h1><span>Track sales and profit across the selected month.</span></div></div>
+      <div className="daily-report-controls no-print"><div className="daily-report-selector"><span className="daily-control-icon">▦</span><div><label>Report duration</label><strong>Monthly report</strong></div></div><label className="daily-date-input" onClick={() => { if (monthInputRef.current?.showPicker) monthInputRef.current.showPicker(); else monthInputRef.current?.focus(); }}><span>Reporting month</span><input ref={monthInputRef} type="month" value={month} onChange={(event) => setMonth(event.target.value)} /></label><div className="daily-report-actions"><label className="paper-size-picker"><span>Paper size</span><select value={paperSize} onChange={(event) => setPaperSize(event.target.value)}><option>A4</option><option>Legal</option></select></label><button className="daily-report-button secondary" type="button" onClick={onBack}>Back to reports</button><button className="daily-report-button primary" type="button" onClick={() => window.print()} disabled={!data}>Print report</button></div></div>
+      {error && <div className="daily-report-error no-print">{error}</div>}
+      <div className="daily-report-summary no-print"><div><span>Total sales</span><strong>{loading ? '—' : formatCurrency(total.sales)}</strong><small>For selected month</small></div><div><span>Total profit</span><strong>{loading ? '—' : formatCurrency(total.profit)}</strong><small>After recorded costs</small></div><div><span>Report days</span><strong>{rows.length || '—'}</strong><small>Calendar days included</small></div></div>
+      <div className="daily-report-toolbar no-print"><label className="daily-search"><span>⌕</span><input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by date or weekday" /></label><span className="daily-report-filter">☷ <span>All dates</span></span></div>
+      <section className="daily-report-sheet" data-paper-size={paperSize.toLowerCase()}><div className="daily-report-print-heading"><h2>Sales Summary</h2><p>{readableDate(range.startDate)} – {readableDate(range.endDate)}</p></div><div className="daily-report-table-title"><div><h2>Daily breakdown</h2><span>Sales activity for every calendar day</span></div><span>{rows.length} days</span></div><table className="daily-report-table"><thead><tr><th>Date</th><th>Total Sales</th><th>Total Profit</th></tr></thead><tbody>{loading ? <tr><td colSpan="3" className="daily-report-empty">Loading report…</td></tr> : rows.map((row) => <tr key={row.date}><td><strong>{readableDate(row.date)}</strong><small>{row.date}</small></td><td>{formatCurrency(row.sales)}</td><td>{formatCurrency(row.profit)}</td></tr>)}</tbody>{!loading && rows.length > 0 && <tfoot><tr><th>Total</th><th>{formatCurrency(total.sales)}</th><th>{formatCurrency(total.profit)}</th></tr></tfoot>}</table></section>
     </div>
   );
 }

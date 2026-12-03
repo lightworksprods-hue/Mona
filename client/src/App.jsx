@@ -230,7 +230,7 @@ export default function App() {
   }
 
   return (
-    <div className="app-container">
+    <div className={`app-container app-${activeTab}`}>
       <TopBar
         storeInfo={storeInfo}
         activeTab={activeTab}

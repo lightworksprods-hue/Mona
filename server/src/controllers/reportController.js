@@ -165,9 +165,11 @@ exports.getReports = async (req, res, next) => {
     const productSalesMap = new Map();
     const cashierSalesMap = new Map();
     const peakHoursMap = new Map();
+    const dailySalesMap = new Map();
     let estimatedGrossProfit = 0;
 
     sales.forEach((s) => {
+      const saleDate = new Date(s.createdAt).toISOString().slice(0, 10);
       totalRevenue += Number(s.totalAmount);
       totalDiscount += Number(s.itemDiscountTotal) + Number(s.orderDiscountTotal);
       totalTax += Number(s.taxTotal);
@@ -211,6 +213,14 @@ exports.getReports = async (req, res, next) => {
       });
       estimatedGrossProfit -= Number(s.orderDiscountTotal || 0);
       cashierSalesMap.set(cashierId, cashier);
+
+      const daily = dailySalesMap.get(saleDate) || { date: saleDate, totalSales: 0, profit: 0 };
+      daily.totalSales += Number(s.totalAmount);
+      daily.profit += s.items.reduce(
+        (profit, item) => profit + Number(item.lineTotal) - (Number(item.costPrice) * Number(item.quantity)),
+        0,
+      ) - Number(s.orderDiscountTotal || 0);
+      dailySalesMap.set(saleDate, daily);
     });
 
     const bestSellers = Array.from(productSalesMap.values())
@@ -222,6 +232,13 @@ exports.getReports = async (req, res, next) => {
       where: { createdAt: { gte: start, lte: end }, sale: { deletedAt: null } },
     });
     const totalRefunded = refunds.reduce((sum, r) => sum + Number(r.amount), 0);
+    refunds.forEach((refund) => {
+      const refundDate = new Date(refund.createdAt).toISOString().slice(0, 10);
+      const daily = dailySalesMap.get(refundDate) || { date: refundDate, totalSales: 0, profit: 0 };
+      daily.totalSales -= Number(refund.amount);
+      daily.profit -= Number(refund.amount);
+      dailySalesMap.set(refundDate, daily);
+    });
     const cashierPerformance = Array.from(cashierSalesMap.values())
       .map((cashier) => ({
         ...cashier,
@@ -251,6 +268,9 @@ exports.getReports = async (req, res, next) => {
           estimatedProfit,
         },
         paymentBreakdown,
+        dailySales: Array.from(dailySalesMap.values())
+          .map((day) => ({ ...day, totalSales: Math.max(0, day.totalSales), profit: Math.max(0, day.profit) }))
+          .sort((a, b) => a.date.localeCompare(b.date)),
         bestSellers,
         cashierPerformance,
         peakHours,
