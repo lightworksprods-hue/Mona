@@ -276,7 +276,7 @@ export default function App() {
           {activeTab === 'inventory' && isAdmin && <InventoryPage />}
           {activeTab === 'transactions' && isAdmin && user && <TransactionsPage storeInfo={storeInfo} />}
           {activeTab === 'cash' && !isSuperAdmin && <CashDrawerPage onSessionChange={setCashDrawerOpen} />}
-          {activeTab === 'reports' && isAdmin && <ReportsPage />}
+          {activeTab === 'reports' && isAdmin && <ReportsPage storeInfo={storeInfo} />}
           {activeTab === 'settings' && isAdmin && (
             <SettingsPage storeInfo={storeInfo} onStoreUpdate={setStoreInfo} />
           )}
