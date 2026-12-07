@@ -3748,7 +3748,6 @@ html[data-theme='dark'] .peak-hour-value { background: #30242c; }
 .legacy-report-row strong { font-family: var(--font-mono); white-space: nowrap; }
 .legacy-report-row small { display: block; margin-top: 2px; color: var(--secondary-text); font-size: 10px; }
 @media (max-width: 700px) {
-  .app-reports > header { display: none; }
   .app-reports .main-viewport { padding: 16px 12px 24px; }
   .daily-report-page { gap: 14px; }
   .daily-report-header h1 { font-size: 25px; }

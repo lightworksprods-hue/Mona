@@ -41,15 +41,15 @@ function sourceTimestamp(sourceDate, targetDate) {
 
 function transactionNumber(date, sequence) {
   const ymd = date.toISOString().slice(0, 10).replaceAll('-', '');
-  return `HIST-${ymd}-${String(sequence + 1).padStart(4, '0')}`;
+  return `POS-${ymd}-${String(sequence + 1).padStart(4, '0')}`;
 }
 
 async function main() {
   const existing = await prisma.sale.count({
-    where: { transactionNumber: { startsWith: 'HIST-' } },
+    where: { notes: { startsWith: 'Historical sample' } },
   });
   if (existing > 0) {
-    throw new Error(`Historical seed already exists (${existing} HIST transactions); refusing to duplicate it.`);
+    throw new Error(`Historical seed already exists (${existing} historical transactions); refusing to duplicate it.`);
   }
 
   const sourceSales = await prisma.sale.findMany({
