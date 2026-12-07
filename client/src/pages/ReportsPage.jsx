@@ -349,12 +349,15 @@ function DailySalesReport({ onBack, storeInfo }) {
     }).finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   }, [range]);
+  const today = new Date();
+  const todayString = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  const reportEndDate = range.endDate < todayString ? range.endDate : todayString;
   const rows = useMemo(() => {
     if (!data) return [];
     const totals = new Map((data.dailySales || []).map((day) => [day.date.slice(0, 10), day]));
     const result = [];
     const cursor = new Date(`${range.startDate}T00:00:00`);
-    const end = new Date(`${range.endDate}T00:00:00`);
+    const end = new Date(`${reportEndDate}T00:00:00`);
     while (cursor <= end) {
       const date = `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, '0')}-${String(cursor.getDate()).padStart(2, '0')}`;
       const value = totals.get(date) || {};
@@ -362,13 +365,14 @@ function DailySalesReport({ onBack, storeInfo }) {
       cursor.setDate(cursor.getDate() + 1);
     }
     return result.filter((row) => !search || row.date.includes(search) || row.date.toLowerCase().includes(search.toLowerCase()));
-  }, [data, range, search]);
+  }, [data, range, reportEndDate, search]);
   const readableDate = (value) => new Date(`${value}T00:00:00`).toLocaleDateString('en-PH', { day: '2-digit', weekday: 'long', month: 'short', year: 'numeric' });
   const total = rows.reduce((sum, row) => ({ sales: sum.sales + row.sales, profit: sum.profit + row.profit }), { sales: 0, profit: 0 });
-  const printPages = [rows.slice(0, 15), rows.slice(15)];
+  const printPages = rows.length > 15 ? [rows.slice(0, 15), rows.slice(15)] : [rows];
 
   return (
     <div className="daily-report-page">
+      <div className="daily-report-print-pages-v2">{printPages.map((pageRows, pageIndex) => { const isLastPage = pageIndex === printPages.length - 1; return <section className="daily-report-print-page" key={pageIndex}><div className="daily-report-print-heading"><img src="/mona-removebg-preview.png" alt="" /><div><strong>{storeInfo?.storeName || "Mona's Grocery Store"}</strong><h2>Sales Summary</h2><p>{readableDate(range.startDate)} – {readableDate(reportEndDate)}</p></div></div><div className="daily-report-table-title"><div><h2>Daily breakdown</h2><span>Sales activity for {printPages.length > 1 ? (pageIndex === 0 ? 'days 1–15' : 'days 16 to the end of the month') : `days 1–${pageRows.length}`}</span></div><span>Page {pageIndex + 1} of {printPages.length}</span></div><table className="daily-report-table"><thead><tr><th>Date</th><th>Total Sales</th><th>Total Profit</th></tr></thead><tbody>{pageRows.map((row) => <tr key={row.date}><td><strong>{readableDate(row.date)}</strong></td><td>{formatCurrency(row.sales)}</td><td>{formatCurrency(row.profit)}</td></tr>)}</tbody>{isLastPage && <tfoot><tr><th>Total</th><th>{formatCurrency(total.sales)}</th><th>{formatCurrency(total.profit)}</th></tr></tfoot>}</table></section>; })}</div>
       <div className="daily-report-print-pages">{printPages.map((pageRows, pageIndex) => { const pageTotal = pageRows.reduce((sum, row) => ({ sales: sum.sales + row.sales, profit: sum.profit + row.profit }), { sales: 0, profit: 0 }); return <section className="daily-report-print-page" key={pageIndex}><div className="daily-report-print-heading"><img src="/mona-removebg-preview.png" alt="" /><div><strong>{storeInfo?.storeName || "Mona's Grocery Store"}</strong><h2>Sales Summary</h2><p>{readableDate(range.startDate)} – {readableDate(range.endDate)}</p></div></div><div className="daily-report-table-title"><div><h2>Daily breakdown</h2><span>Sales activity for {pageIndex === 0 ? 'days 1–15' : 'days 16 to the end of the month'}</span></div><span>Page {pageIndex + 1} of 2</span></div><table className="daily-report-table"><thead><tr><th>Date</th><th>Total Sales</th><th>Total Profit</th></tr></thead><tbody>{pageRows.map((row) => <tr key={row.date}><td><strong>{readableDate(row.date)}</strong></td><td>{formatCurrency(row.sales)}</td><td>{formatCurrency(row.profit)}</td></tr>)}</tbody>{pageIndex === 1 && <tfoot><tr><th>Total</th><th>{formatCurrency(total.sales)}</th><th>{formatCurrency(total.profit)}</th></tr></tfoot>}</table></section>; })}</div>
       <div className="daily-report-header"><div><span className="daily-report-eyebrow">REPORTS / DAILY PERFORMANCE</span><h1>Daily Sales Summary</h1><span>Track sales and profit across the selected month.</span></div></div>
       <div className="daily-report-controls no-print"><div className="daily-report-selector"><span className="daily-control-icon">▦</span><div><label>Report duration</label><strong>Monthly report</strong></div></div><label className="daily-date-input" onClick={() => { if (monthInputRef.current?.showPicker) monthInputRef.current.showPicker(); else monthInputRef.current?.focus(); }}><span>Reporting month</span><input ref={monthInputRef} type="month" value={month} onChange={(event) => setMonth(event.target.value)} /></label><div className="daily-report-actions"><label className="paper-size-picker"><span>Paper size</span><select value={paperSize} onChange={(event) => setPaperSize(event.target.value)}><option>A4</option><option>Legal</option></select></label><button className="daily-report-button secondary" type="button" onClick={onBack}>Back to reports</button><button className="daily-report-button primary" type="button" onClick={() => window.print()} disabled={!data}>Print report</button></div></div>
