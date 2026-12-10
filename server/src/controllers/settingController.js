@@ -20,6 +20,7 @@ exports.getSettings = async (req, res, next) => {
           maxProducts: 0,
           maxCustomers: 0,
           maxLoyaltyRewards: 0,
+          posCreationDate: new Date('2026-05-31T00:00:00.000Z'),
         },
       });
     } else if (settings.storeName === 'Metro Pink Supermart') {

@@ -69,7 +69,7 @@ export default function LoginPage() {
             Mona's Grocery Store
           </h1>
           <p style={{ color: 'var(--secondary-text)', fontSize: '13px' }}>
-            Grocery Store Point of Sale
+            Reymond Buque Store Point of Sale
           </p>
         </div>
 

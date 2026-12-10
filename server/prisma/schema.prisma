@@ -333,6 +333,7 @@ model StoreSettings {
   maxProducts Int @default(0)
   maxCustomers Int @default(0)
   maxLoyaltyRewards Int @default(0)
+  posCreationDate DateTime @default("2026-05-31T00:00:00.000Z")
   refundManagerPinHash String?
   updatedAt      DateTime  @updatedAt
 

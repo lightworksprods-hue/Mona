@@ -335,6 +335,18 @@ export default function SettingsPage({ storeInfo, onStoreUpdate }) {
               </div>
             )}
             <div className="form-group">
+              <label className="field-label">POS Creation Date</label>
+              <input
+                type="text"
+                className="form-control"
+                value={storeInfo?.posCreationDate
+                  ? new Intl.DateTimeFormat('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }).format(new Date(storeInfo.posCreationDate))
+                  : 'May 31, 2026'}
+                readOnly
+                aria-readonly="true"
+              />
+            </div>
+            <div className="form-group">
               <label className="field-label">Store Name</label>
               <input
                 type="text"
