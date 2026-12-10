@@ -34,7 +34,7 @@ exports.getSettings = async (req, res, next) => {
       });
     }
     const { refundManagerPinHash, ...safeSettings } = settings;
-    res.json({ success: true, data: safeSettings });
+    res.json({ success: true, data: { ...safeSettings, refundManagerPinSet: Boolean(refundManagerPinHash) } });
   } catch (error) {
     next(error);
   }
@@ -84,7 +84,7 @@ exports.updateSystemStatus = async (req, res, next) => {
 // Update store settings (Admin only)
 exports.updateSettings = async (req, res, next) => {
   try {
-    const { storeName, storeAddress, phone, taxRate, currencySymbol, receiptFooter, receiptPaperWidth, loyaltyPointsPerHundred, refundManagerPin } = req.body;
+    const { storeName, storeAddress, phone, taxRate, currencySymbol, receiptFooter, receiptPaperWidth, loyaltyPointsPerHundred, refundManagerPin, currentRefundManagerPin } = req.body;
 
     let settings = await prisma.storeSettings.findFirst();
     const data = {};
@@ -96,11 +96,21 @@ exports.updateSettings = async (req, res, next) => {
     if (receiptFooter !== undefined) data.receiptFooter = receiptFooter.trim();
     if (receiptPaperWidth !== undefined && ['58mm', '80mm', 'A4'].includes(receiptPaperWidth)) data.receiptPaperWidth = receiptPaperWidth;
     if (loyaltyPointsPerHundred !== undefined) data.loyaltyPointsPerHundred = Math.max(0, parseFloat(loyaltyPointsPerHundred) || 0);
-    if (refundManagerPin !== undefined && String(refundManagerPin).trim()) {
-      if (!/^\d{6}$/.test(String(refundManagerPin).trim())) {
+    const newRefundManagerPin = String(refundManagerPin || '').trim();
+    if (newRefundManagerPin) {
+      if (!/^\d{6}$/.test(newRefundManagerPin)) {
         return res.status(400).json({ success: false, message: 'Refund approval PIN must contain exactly 6 digits.' });
       }
-      data.refundManagerPinHash = await bcrypt.hash(String(refundManagerPin).trim(), 10);
+      if (settings?.refundManagerPinHash) {
+        const currentPin = String(currentRefundManagerPin || '').trim();
+        if (!/^\d{6}$/.test(currentPin)) {
+          return res.status(400).json({ success: false, message: 'Enter the current 6-digit Store Manager PIN before changing it.' });
+        }
+        if (!(await bcrypt.compare(currentPin, settings.refundManagerPinHash))) {
+          return res.status(403).json({ success: false, message: 'The current Store Manager PIN is incorrect.' });
+        }
+      }
+      data.refundManagerPinHash = await bcrypt.hash(newRefundManagerPin, 10);
     }
 
     if (settings) {
@@ -113,7 +123,11 @@ exports.updateSettings = async (req, res, next) => {
     }
 
     const { refundManagerPinHash, ...safeSettings } = settings;
-    res.json({ success: true, message: 'Store settings saved successfully.', data: safeSettings });
+    res.json({
+      success: true,
+      message: 'Store settings saved successfully.',
+      data: { ...safeSettings, refundManagerPinSet: Boolean(refundManagerPinHash) },
+    });
   } catch (error) {
     next(error);
   }

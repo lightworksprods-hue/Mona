@@ -19,6 +19,7 @@ export default function SettingsPage({ storeInfo, onStoreUpdate }) {
     maxProducts: '0',
     maxCustomers: '0',
     maxLoyaltyRewards: '0',
+    currentRefundManagerPin: '',
     refundManagerPin: '',
   });
 
@@ -61,6 +62,7 @@ export default function SettingsPage({ storeInfo, onStoreUpdate }) {
         maxProducts: String(storeInfo.maxProducts ?? 0),
         maxCustomers: String(storeInfo.maxCustomers ?? 0),
         maxLoyaltyRewards: String(storeInfo.maxLoyaltyRewards ?? 0),
+        currentRefundManagerPin: '',
         refundManagerPin: '',
       });
     }
@@ -467,10 +469,15 @@ export default function SettingsPage({ storeInfo, onStoreUpdate }) {
             <div className="system-limits-card refund-approval-card">
               <div>
                 <strong>Refund approval</strong>
-                <p>Cashiers must enter this 6-digit PIN before processing a refund.</p>
+                <p>Cashiers must enter this 6-digit PIN before processing a refund. {storeInfo?.refundManagerPinSet ? 'Enter the current PIN before replacing it with a new one.' : 'No PIN is saved yet.'}</p>
               </div>
-              <label className="field-label">Store Manager PIN
-                <input type="password" inputMode="numeric" maxLength="6" pattern="[0-9]{6}" className="form-control" value={formData.refundManagerPin} onChange={(e) => setFormData({ ...formData, refundManagerPin: e.target.value.replace(/\D/g, '').slice(0, 6) })} placeholder="Enter 6 digits" />
+              {storeInfo?.refundManagerPinSet && (
+                <label className="field-label">Current Store Manager PIN
+                  <input type="password" inputMode="numeric" maxLength="6" pattern="[0-9]{6}" required={Boolean(formData.refundManagerPin)} className="form-control" value={formData.currentRefundManagerPin} onChange={(e) => setFormData({ ...formData, currentRefundManagerPin: e.target.value.replace(/\D/g, '').slice(0, 6) })} placeholder="Enter current 6 digits" />
+                </label>
+              )}
+              <label className="field-label">{storeInfo?.refundManagerPinSet ? 'New Store Manager PIN' : 'Store Manager PIN'}
+                <input type="password" inputMode="numeric" maxLength="6" pattern="[0-9]{6}" className="form-control" value={formData.refundManagerPin} onChange={(e) => setFormData({ ...formData, refundManagerPin: e.target.value.replace(/\D/g, '').slice(0, 6) })} placeholder={storeInfo?.refundManagerPinSet ? 'Enter new 6 digits' : 'Enter 6 digits'} />
               </label>
             </div>
 
