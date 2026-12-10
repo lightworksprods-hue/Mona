@@ -2182,6 +2182,16 @@ html[data-theme='dark'] .pos-lock-overlay {
   border-color: var(--primary-pink);
 }
 
+.terminal-activation-date {
+  padding: 8px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background-color: var(--light-gray);
+  color: var(--secondary-text);
+  cursor: default;
+  user-select: none;
+}
+
 /* Camera Barcode Overlay */
 .camera-scanner-container {
   display: flex;
