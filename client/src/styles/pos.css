@@ -496,6 +496,29 @@ body {
 }
 
 /* Cash drawer reconciliation */
+.cash-drawer-loading {
+  min-height: calc(100vh - 112px);
+  display: grid;
+  place-content: center;
+  gap: 22px;
+  padding: 32px 20px;
+  background: radial-gradient(circle at 50% 20%, var(--white) 0, var(--soft-pink-bg) 62%);
+}
+.cash-drawer-loading-card { width: min(560px, 100%); display: flex; align-items: center; gap: 18px; padding: 24px 26px; border: 1px solid var(--border-color); border-radius: var(--radius-lg); background: var(--white); box-shadow: var(--shadow-md); }
+.cash-drawer-loading-icon { position: relative; flex: 0 0 58px; width: 58px; height: 58px; border-radius: 16px; background: var(--light-pink); }
+.cash-drawer-loading-drawer { position: absolute; left: 13px; top: 20px; width: 32px; height: 22px; border: 3px solid var(--dark-pink); border-radius: 4px; }
+.cash-drawer-loading-handle { position: absolute; left: 24px; top: 27px; width: 10px; height: 3px; border-radius: 3px; background: var(--dark-pink); }
+.cash-drawer-loading-copy { flex: 1; }
+.cash-drawer-loading-copy .eyebrow { margin-bottom: 4px; }
+.cash-drawer-loading-copy h1 { margin: 0 0 4px; font-size: 22px; }
+.cash-drawer-loading-copy > p:last-child { color: var(--secondary-text); }
+.cash-drawer-loading-spinner { flex: 0 0 26px; width: 26px; height: 26px; border: 3px solid var(--light-pink); border-top-color: var(--primary-pink); border-radius: 50%; animation: cash-drawer-spin .8s linear infinite; }
+.cash-drawer-loading-skeletons { width: min(560px, 100%); display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.cash-drawer-loading-skeletons span { height: 66px; border-radius: var(--radius-md); background: linear-gradient(90deg, var(--light-pink), var(--white), var(--light-pink)); background-size: 200% 100%; animation: cash-drawer-shimmer 1.4s ease-in-out infinite; }
+@keyframes cash-drawer-spin { to { transform: rotate(360deg); } }
+@keyframes cash-drawer-shimmer { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .cash-drawer-loading-spinner, .cash-drawer-loading-skeletons span { animation: none; } }
+@media (max-width: 560px) { .cash-drawer-loading-card { padding: 20px; } .cash-drawer-loading-icon { flex-basis: 48px; width: 48px; height: 48px; transform: scale(.85); margin: -5px; } .cash-drawer-loading-copy h1 { font-size: 19px; } }
 .cash-drawer-page { display: grid; gap: 18px; }
 .offline-queue-warning { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 11px 14px; border: 1px solid #e5a52e; border-radius: 9px; background: #fff8e7; color: #815400; font-size: 13px; }
 .cash-drawer-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; padding: 6px 2px; }
@@ -1996,6 +2019,11 @@ html[data-theme='dark'] .pos-lock-overlay {
 }
 
 .refund-pin-dialog { max-width: 440px; }
+.device-reject-dialog { max-width: 440px; }
+.device-reject-dialog .modal-body { display: grid; grid-template-columns: 38px 1fr; gap: 4px 12px; align-items: center; padding: 22px; }
+.device-reject-dialog .modal-body p { line-height: 1.5; }
+.device-reject-dialog .modal-body small { grid-column: 2; color: var(--secondary-text); line-height: 1.45; }
+.device-reject-icon { grid-row: 1 / span 2; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; background: var(--error-bg); color: var(--error); font-weight: 800; font-size: 20px; }
 .refund-pin-body { padding: 20px 22px 22px; }
 .refund-pin-help { margin: 0 0 20px; color: var(--secondary-text); line-height: 1.5; }
 .refund-pin-field { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: center; gap: 12px; }

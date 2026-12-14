@@ -103,7 +103,25 @@ export default function CashDrawerPage({ onSessionChange }) {
     });
   };
 
-  if (loading) return <div className="page-state">Loading cash drawer...</div>;
+  if (loading) {
+    return (
+      <section className="cash-drawer-loading" role="status" aria-live="polite" aria-label="Loading cash drawer">
+        <div className="cash-drawer-loading-card">
+          <div className="cash-drawer-loading-icon" aria-hidden="true">
+            <span className="cash-drawer-loading-drawer" />
+            <span className="cash-drawer-loading-handle" />
+          </div>
+          <div className="cash-drawer-loading-copy">
+            <p className="eyebrow">CASH MANAGEMENT</p>
+            <h1>Loading cash drawer</h1>
+            <p>Checking your current shift and cash activity...</p>
+          </div>
+          <div className="cash-drawer-loading-spinner" aria-hidden="true" />
+        </div>
+        <div className="cash-drawer-loading-skeletons" aria-hidden="true"><span /><span /><span /></div>
+      </section>
+    );
+  }
 
   return (
     <section className="cash-drawer-page">

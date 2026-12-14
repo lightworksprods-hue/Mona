@@ -149,6 +149,7 @@ model Product {
 model Customer {
   id                  String               @id @default(uuid())
   phone               String               @unique
+  barcode             String               @unique
   fullName            String?
   pointsBalance       Int                  @default(0)
   totalSpent          Decimal              @default(0.00) @db.Decimal(12, 2)

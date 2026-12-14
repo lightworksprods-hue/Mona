@@ -4,6 +4,7 @@ const customerController = require('../controllers/customerController');
 const { authenticate, requireRole } = require('../middleware/auth');
 
 router.get('/lookup', authenticate, customerController.lookup);
+router.get('/barcode/:barcode', authenticate, customerController.lookupBarcode);
 router.get('/points', customerController.pointsLookup);
 router.get('/rewards', authenticate, requireRole('ADMIN'), customerController.listRewards);
 router.post('/rewards', authenticate, requireRole('ADMIN'), customerController.createReward);

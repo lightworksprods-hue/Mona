@@ -47,6 +47,7 @@ export const api = {
   updateUser: (id, userData) => request(`/auth/users/${id}`, { method: 'PUT', body: JSON.stringify(userData) }),
   getDevices: () => request('/auth/devices'),
   updateDevice: (id, deviceData) => request(`/auth/devices/${id}`, { method: 'PUT', body: JSON.stringify(deviceData) }),
+  rejectDevice: (id) => request(`/auth/devices/${id}`, { method: 'DELETE' }),
 
   // Products & Barcode Scanner
   generateBarcode: () => request('/products/barcode/generate'),
@@ -90,6 +91,7 @@ export const api = {
 
   // Customer loyalty
   lookupCustomer: (phone) => request(`/customers/lookup?phone=${encodeURIComponent(phone)}`),
+  lookupCustomerByBarcode: (barcode) => request(`/customers/barcode/${encodeURIComponent(barcode)}`),
   lookupCustomerPoints: (phone) => request(`/customers/points?phone=${encodeURIComponent(phone)}`),
   getLoyaltyRewards: () => request('/customers/rewards'),
   createLoyaltyReward: (payload) => request('/customers/rewards', { method: 'POST', body: JSON.stringify(payload) }),

@@ -1,4 +1,5 @@
 const prisma = require('../config/db');
+const { createCustomerBarcode } = require('../utils/barcode');
 
 function normalizePhone(phone) {
   return String(phone || '').trim().replace(/[\s()-]/g, '');
@@ -22,11 +23,18 @@ exports.create = async (req, res, next) => {
     if (fullName.length > 100) {
       return res.status(400).json({ success: false, message: 'Customer name must be 100 characters or fewer.' });
     }
-    const customer = await prisma.customer.create({
-      data: { phone, fullName: fullName || null },
-      select: { id: true, phone: true, fullName: true, pointsBalance: true, totalSpent: true, createdAt: true, updatedAt: true },
-    });
-    res.status(201).json({ success: true, data: customer });
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      try {
+        const customer = await prisma.customer.create({
+          data: { phone, barcode: createCustomerBarcode(), fullName: fullName || null },
+          select: { id: true, phone: true, barcode: true, fullName: true, pointsBalance: true, totalSpent: true, createdAt: true, updatedAt: true },
+        });
+        return res.status(201).json({ success: true, data: customer });
+      } catch (error) {
+        if (error.code !== 'P2002' || error.meta?.target?.includes('phone')) throw error;
+      }
+    }
+    return res.status(503).json({ success: false, message: 'Unable to generate a unique customer barcode. Please try again.' });
   } catch (error) {
     if (error.code === 'P2002') return res.status(409).json({ success: false, message: 'A customer with this phone number already exists.' });
     next(error);
@@ -54,6 +62,23 @@ exports.lookup = async (req, res, next) => {
       orderBy: { pointsCost: 'asc' },
     });
     res.json({ success: true, data: customer || null, rewards });
+  } catch (error) {
+    next(error);
+  }
+};
+
+exports.lookupBarcode = async (req, res, next) => {
+  try {
+    const barcode = String(req.params.barcode || '').trim();
+    if (!barcode) return res.status(400).json({ success: false, message: 'Customer barcode is required.' });
+    const customer = await prisma.customer.findUnique({ where: { barcode } });
+    if (!customer) return res.status(404).json({ success: false, message: 'Customer barcode was not found.' });
+    const rewards = await prisma.loyaltyReward.findMany({
+      where: { isActive: true, product: { isActive: true } },
+      select: rewardSelect(),
+      orderBy: { pointsCost: 'asc' },
+    });
+    res.json({ success: true, data: customer, rewards });
   } catch (error) {
     next(error);
   }
@@ -186,12 +211,13 @@ exports.list = async (req, res, next) => {
   try {
     const search = String(req.query.search || '').trim();
     const customers = await prisma.customer.findMany({
-      where: search ? { OR: [{ phone: { contains: search } }, { fullName: { contains: search, mode: 'insensitive' } }] } : undefined,
+      where: search ? { OR: [{ phone: { contains: search } }, { barcode: { contains: search } }, { fullName: { contains: search, mode: 'insensitive' } }] } : undefined,
       orderBy: [{ pointsBalance: 'desc' }, { updatedAt: 'desc' }],
       take: 200,
       select: {
         id: true,
         phone: true,
+        barcode: true,
         fullName: true,
         pointsBalance: true,
         totalSpent: true,

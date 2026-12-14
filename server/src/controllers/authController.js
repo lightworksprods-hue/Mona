@@ -135,6 +135,24 @@ exports.updateDevice = async (req, res, next) => {
   }
 };
 
+// Admin: reject and remove a pending POS device request.
+exports.rejectDevice = async (req, res, next) => {
+  try {
+    const device = await prisma.authorizedDevice.delete({ where: { id: req.params.id } });
+    await createAuditLog({
+      userId: req.user.id,
+      action: 'DEVICE_REJECTED',
+      entity: 'AuthorizedDevice',
+      entityId: device.id,
+      details: { name: device.name, deviceKey: device.deviceKey },
+      ipAddress: req.ip,
+    });
+    res.json({ success: true, message: 'Device request rejected.', data: device });
+  } catch (error) {
+    next(error);
+  }
+};
+
 // Get current profile
 exports.getMe = async (req, res) => {
   res.json({

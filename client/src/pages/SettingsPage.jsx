@@ -4,6 +4,30 @@ import AlertToast from '../components/AlertToast';
 import { formatCurrency, formatDateTime } from '../utils/formatters';
 import { useAuth } from '../context/AuthContext';
 
+const eanParity = ['LLLLLL', 'LLGLGG', 'LLGGLG', 'LLGGGL', 'LGLLGG', 'LGGLLG', 'LGGGLL', 'LGLGLG', 'LGLGGL', 'LGGLGL'];
+const eanLeft = { L: ['0001101', '0011001', '0010011', '0111101', '0100011', '0110001', '0101111', '0111011', '0110111', '0001011'], G: ['0100111', '0110011', '0011011', '0100001', '0011101', '0111001', '0000101', '0010001', '0001001', '0010111'] };
+const eanRight = ['1110010', '1100110', '1101100', '1000010', '1011100', '1001110', '1010000', '1000100', '1001000', '1110100'];
+
+function customerBarcodeSvg(value, showValue = true) {
+  const digits = String(value || '').replace(/\D/g, '');
+  if (digits.length !== 13) return `<div class="barcode-fallback">${value || ''}</div>`;
+  const parity = eanParity[Number(digits[0])];
+  let pattern = '101';
+  for (let index = 1; index <= 6; index += 1) pattern += eanLeft[parity[index - 1]][Number(digits[index])];
+  pattern += '01010';
+  for (let index = 7; index <= 12; index += 1) pattern += eanRight[Number(digits[index])];
+  pattern += '101';
+  const bars = [...pattern].map((bit, index) => bit === '1' ? `<rect x="${index * 2}" y="0" width="2" height="82" />` : '').join('');
+  return `<svg class="barcode-svg" viewBox="0 0 ${pattern.length * 2} ${showValue ? 100 : 82}" role="img" aria-label="Customer barcode"><g fill="#111">${bars}</g>${showValue ? `<text x="${pattern.length}" y="98" text-anchor="middle">${value}</text>` : ''}</svg>`;
+}
+
+function printCustomerBarcode(customer) {
+  const printWindow = window.open('', '_blank', 'width=520,height=420');
+  if (!printWindow) return;
+  printWindow.document.write(`<!doctype html><html><head><title>Customer Barcode</title><style>body{font-family:Arial,sans-serif;margin:24px;text-align:center;color:#111}.label{width:360px;margin:auto;padding:18px;border:1px dashed #999}.barcode-svg{display:block;width:100%;height:82px;margin:0 auto}@media print{body{margin:0}.label{border:0}}</style></head><body><div class="label">${customerBarcodeSvg(customer.barcode, false)}</div><script>window.onload=()=>{window.print();window.onafterprint=()=>window.close()}</script></body></html>`);
+  printWindow.document.close();
+}
+
 export default function SettingsPage({ storeInfo, onStoreUpdate }) {
   const { isSuperAdmin } = useAuth();
   const [activeTab, setActiveTab] = useState(() => localStorage.getItem('mona-settings-tab') || 'store'); // 'store' | 'users' | 'devices' | 'customers' | 'rewards' | 'subscriptions'
@@ -26,6 +50,7 @@ export default function SettingsPage({ storeInfo, onStoreUpdate }) {
   // User Management State
   const [users, setUsers] = useState([]);
   const [devices, setDevices] = useState([]);
+  const [deviceToReject, setDeviceToReject] = useState(null);
   const [customers, setCustomers] = useState([]);
   const [customerSearch, setCustomerSearch] = useState('');
   const [customerForm, setCustomerForm] = useState({ fullName: '', phone: '' });
@@ -196,6 +221,23 @@ export default function SettingsPage({ storeInfo, onStoreUpdate }) {
       loadDevices();
     } catch (err) {
       setErrorMessage(err.message || 'Failed to update device');
+    }
+  };
+
+  const rejectDevice = async (device) => {
+    setDeviceToReject(device);
+  };
+
+  const confirmRejectDevice = async () => {
+    if (!deviceToReject) return;
+    const device = deviceToReject;
+    setDeviceToReject(null);
+    try {
+      await api.rejectDevice(device.id);
+      setSuccessMessage(`Device "${device.name}" rejected.`);
+      loadDevices();
+    } catch (err) {
+      setErrorMessage(err.message || 'Failed to reject device');
     }
   };
 
@@ -623,7 +665,7 @@ export default function SettingsPage({ storeInfo, onStoreUpdate }) {
           <div className="pos-panel-header customer-management-header">
             <div>
               <span className="pos-panel-title">Customers & Loyalty Points</span>
-              <p>View customers identified by phone number, their points balance, and spending.</p>
+              <p>View loyalty customers, print their barcode, and manage points.</p>
             </div>
             <div style={{ display: 'flex', gap: '8px' }}>
               <button className="btn btn-secondary btn-sm" onClick={() => loadCustomers()}>Refresh</button>
@@ -633,7 +675,7 @@ export default function SettingsPage({ storeInfo, onStoreUpdate }) {
           <div className="customer-search-row">
             <input
               className="form-control"
-              placeholder="Search by phone number or customer name..."
+              placeholder="Search by name, phone, or barcode..."
               value={customerSearch}
               onChange={(e) => setCustomerSearch(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') loadCustomers(); }}
@@ -642,12 +684,13 @@ export default function SettingsPage({ storeInfo, onStoreUpdate }) {
           </div>
           <div className="table-container">
             <table className="pos-table customer-table">
-              <thead><tr><th>Customer</th><th>Phone</th><th>Points</th><th>Total spent</th><th>Sales</th><th>Last activity</th></tr></thead>
+              <thead><tr><th>Customer</th><th>Phone</th><th>Barcode</th><th>Points</th><th>Total spent</th><th>Sales</th><th>Last activity</th></tr></thead>
               <tbody>
-                {customers.length === 0 ? <tr><td colSpan="6" className="empty-state">No loyalty customers found.</td></tr> : customers.map((customer) => (
+                {customers.length === 0 ? <tr><td colSpan="7" className="empty-state">No loyalty customers found.</td></tr> : customers.map((customer) => (
                   <tr key={customer.id}>
                     <td><strong>{customer.fullName || 'Unnamed customer'}</strong></td>
                     <td style={{ fontFamily: 'var(--font-mono)' }}>{customer.phone}</td>
+                    <td><div style={{ fontFamily: 'var(--font-mono)', fontSize: '11px' }}>{customer.barcode}</div><button className="btn btn-secondary btn-sm" type="button" onClick={() => printCustomerBarcode(customer)}>Print</button></td>
                     <td><span className="customer-points-badge">{customer.pointsBalance} pts</span></td>
                     <td style={{ fontFamily: 'var(--font-mono)' }}>{formatCurrency(customer.totalSpent)}</td>
                     <td>{customer._count?.sales || 0}</td>
@@ -752,10 +795,35 @@ export default function SettingsPage({ storeInfo, onStoreUpdate }) {
                   <td style={{ maxWidth: '280px', wordBreak: 'break-all', fontFamily: 'var(--font-mono)', fontSize: '11px' }}>{device.deviceKey}</td>
                   <td>{device.lastSeenAt ? formatDateTime(device.lastSeenAt) : 'Never'}</td>
                   <td><span className="badge-tag" style={{ backgroundColor: device.isAuthorized ? 'var(--light-pink)' : 'var(--warning-bg)', color: device.isAuthorized ? 'var(--dark-pink)' : 'var(--warning)' }}>{device.isAuthorized ? 'Authorized' : 'Pending'}</span></td>
-                  <td style={{ textAlign: 'center' }}><button className={`btn btn-sm ${device.isAuthorized ? 'btn-secondary' : 'btn-primary'}`} onClick={() => updateDevice(device, { isAuthorized: !device.isAuthorized })}>{device.isAuthorized ? 'Revoke' : 'Authorize'}</button></td>
+                  <td style={{ textAlign: 'center' }}>
+                    <div style={{ display: 'inline-flex', gap: '8px' }}>
+                      <button className={`btn btn-sm ${device.isAuthorized ? 'btn-secondary' : 'btn-primary'}`} onClick={() => updateDevice(device, { isAuthorized: !device.isAuthorized })}>{device.isAuthorized ? 'Revoke' : 'Authorize'}</button>
+                      {!device.isAuthorized && <button className="btn btn-danger btn-sm" onClick={() => rejectDevice(device)}>Reject</button>}
+                    </div>
+                  </td>
                 </tr>
               ))}</tbody>
             </table>
+          </div>
+        </div>
+      )}
+
+      {deviceToReject && activeTab === 'devices' && (
+        <div className="modal-overlay" onMouseDown={() => setDeviceToReject(null)}>
+          <div className="modal-dialog device-reject-dialog" role="dialog" aria-modal="true" aria-labelledby="reject-device-title" onMouseDown={(event) => event.stopPropagation()}>
+            <div className="modal-header">
+              <h2 className="modal-title" id="reject-device-title">Reject device access?</h2>
+              <button type="button" className="modal-close-btn" onClick={() => setDeviceToReject(null)} aria-label="Close">×</button>
+            </div>
+            <div className="modal-body">
+              <div className="device-reject-icon" aria-hidden="true">!</div>
+              <p>Reject the access request from <strong>{deviceToReject.name}</strong>?</p>
+              <small>This device will be removed from the pending list. It can request access again later.</small>
+            </div>
+            <div className="modal-footer">
+              <button type="button" className="btn btn-secondary" onClick={() => setDeviceToReject(null)}>Cancel</button>
+              <button type="button" className="btn btn-danger" onClick={confirmRejectDevice}>Reject access</button>
+            </div>
           </div>
         </div>
       )}

@@ -66,6 +66,7 @@ export default function CounterPOSPage({ storeInfo, cashDrawerOpen = true, onOpe
   // Ctrl+Q focuses the scan quantity field and selects its current value so
   // the next number typed replaces it.
   // Ctrl+E focuses the amount received field and selects its current value.
+  // Ctrl+Y opens customer details and focuses the customer phone field.
   // Ctrl+C opens the existing clear-cart confirmation.
   useEffect(() => {
     const handlePosShortcuts = (event) => {
@@ -88,6 +89,16 @@ export default function CounterPOSPage({ storeInfo, cashDrawerOpen = true, onOpe
         const amountTenderedInput = document.getElementById('input-amount-tendered');
         amountTenderedInput?.focus();
         amountTenderedInput?.select();
+      }
+
+      if (event.ctrlKey && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'y') {
+        event.preventDefault();
+        setIsCustomerDetailsExpanded(true);
+        window.requestAnimationFrame(() => {
+          const customerPhoneInput = document.getElementById('customer-phone');
+          customerPhoneInput?.focus();
+          customerPhoneInput?.select();
+        });
       }
 
       if (event.ctrlKey && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'c' && cart.length > 0) {
@@ -234,6 +245,27 @@ export default function CounterPOSPage({ storeInfo, cashDrawerOpen = true, onOpe
     if (!code) return;
 
     setErrorMessage('');
+    try {
+      const customerResponse = await api.lookupCustomerByBarcode(code);
+      if (customerResponse.success && customerResponse.data) {
+        const customer = customerResponse.data;
+        // Fill the fields in form order: phone first, then full name.
+        setCustomerPhone(customer.phone);
+        setCustomerName('');
+        setLoyaltyCustomer(customer);
+        setCustomerRewards(customerResponse.rewards || []);
+        setSelectedRewardId('');
+        setIsCustomerDetailsExpanded(true);
+        setCustomerLookupMessage(`${customer.fullName || 'Customer'} selected — ${customer.pointsBalance} points available`);
+        window.requestAnimationFrame(() => {
+          setCustomerName(customer.fullName || '');
+          document.getElementById('customer-phone')?.focus();
+        });
+        return;
+      }
+    } catch (error) {
+      if (error.status !== 404) setErrorMessage(error.message || 'Unable to look up customer barcode.');
+    }
     const catalogMatch = catalogProducts.find(
       (product) => product.barcode === code || product.sku.toLowerCase() === code.toLowerCase()
     );

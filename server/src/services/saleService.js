@@ -1,4 +1,5 @@
 const prisma = require('../config/db');
+const { createCustomerBarcode } = require('../utils/barcode');
 const { roundMoney, generateTransactionNumber } = require('../utils/formatters');
 const { createAuditLog } = require('./auditService');
 
@@ -213,6 +214,7 @@ async function processCheckout({
         update: customerName ? { fullName: String(customerName).trim().slice(0, 100) } : {},
         create: {
           phone: normalizedCustomerPhone,
+          barcode: createCustomerBarcode(),
           fullName: customerName ? String(customerName).trim().slice(0, 100) : null,
         },
       });

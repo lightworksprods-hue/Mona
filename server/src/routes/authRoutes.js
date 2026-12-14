@@ -17,5 +17,6 @@ router.post('/users', authenticate, requireRole('ADMIN'), registerValidator, val
 router.put('/users/:id', authenticate, requireRole('ADMIN'), updateUserValidator, validate, authController.updateUser);
 router.get('/devices', authenticate, requireRole('ADMIN'), authController.getDevices);
 router.put('/devices/:id', authenticate, requireRole('ADMIN'), authController.updateDevice);
+router.delete('/devices/:id', authenticate, requireRole('ADMIN'), authController.rejectDevice);
 
 module.exports = router;
