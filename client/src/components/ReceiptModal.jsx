@@ -58,15 +58,11 @@ export default function ReceiptModal({ saleData, storeInfo, isOpen, onClose, onN
 
   return (
     <div className="modal-overlay">
-      <div className="modal-dialog" style={{ maxWidth: '440px' }}>
-        <div className="modal-header no-print">
-          <h2 className="modal-title">Sale Complete - Receipt</h2>
-          <button className="modal-close-btn" onClick={onClose}>
-            &times;
-          </button>
+      <div className="modal-dialog receipt-modal-dialog" style={{ maxWidth: '440px' }}>
+        <div className="receipt-confirmation-copy">
+          <strong>Sale completed</strong>
         </div>
-
-        <div className="modal-body" style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+        <div className="modal-body receipt-modal-print-data" style={{ display: 'none' }}>
           {/* Strict Text-Based Receipt Paper */}
           <div className={`receipt-paper receipt-paper-${storeInfo?.receiptPaperWidth || '80mm'}`} ref={receiptRef}>
             <div className="receipt-row">
@@ -182,12 +178,12 @@ export default function ReceiptModal({ saleData, storeInfo, isOpen, onClose, onN
           </div>
         </div>
 
-        <div className="modal-footer no-print">
+        <div className="modal-footer no-print receipt-modal-actions">
           <button id="btn-print-receipt" className="btn btn-primary" onClick={handlePrint}>
             Print Receipt
           </button>
           <button
-            id="btn-new-sale"
+            id="btn-proceed"
             className="btn btn-success"
             onClick={() => {
               onClose();

@@ -127,9 +127,9 @@ export default function CashDrawerPage({ onSessionChange }) {
     <section className="cash-drawer-page">
       <div className="cash-drawer-header">
         <div>
-          <p className="eyebrow">CASH MANAGEMENT</p>
+          <p className="eyebrow">CASH DRAWER</p>
           <h1>Cash Drawer</h1>
-          <p>Follow the steps below to start, manage, and close your shift.</p>
+          <p>Manage today&apos;s cash shift in one place.</p>
         </div>
         <div className="cash-drawer-header-actions">
           <span className={`status-pill ${sessionOpen ? 'status-open' : 'status-closed'}`}>
@@ -152,7 +152,7 @@ export default function CashDrawerPage({ onSessionChange }) {
       {!sessionOpen ? (
         <div className="pos-panel cash-open-card cash-step-card">
           <div className="pos-panel-header"><h2>Open today’s drawer</h2></div>
-          <div className="cash-step-note"><strong>Step 1:</strong> Count the cash currently in the drawer, then enter the starting amount.</div>
+          <div className="cash-step-note">Count the cash currently in the drawer, then enter the starting amount.</div>
           <form onSubmit={openDrawer} className="cash-form-row">
             <label>Opening cash
               <input className="form-control" type="number" min="0" step="0.01" value={openingCash} onChange={(event) => setOpeningCash(event.target.value)} placeholder="0.00" required />
@@ -165,6 +165,9 @@ export default function CashDrawerPage({ onSessionChange }) {
         </div>
       ) : (
         <>
+          <div className="cash-current-heading">
+            <div><p className="eyebrow">CURRENT SHIFT</p><h2>Cash overview</h2></div>
+          </div>
           <div className="cash-summary-grid">
             <div className="metric-card"><span>Opening cash</span><strong>{formatCurrency(summary.session.openingCash)}</strong></div>
             <div className="metric-card"><span>Cash sales</span><strong>{formatCurrency(summary.netCashSales)}</strong><small>After refunds: {formatCurrency(summary.refunded)}</small></div>
@@ -174,8 +177,8 @@ export default function CashDrawerPage({ onSessionChange }) {
 
           <div className="cash-action-grid">
             <div className="pos-panel cash-step-card">
-              <div className="pos-panel-header"><h2>Record drawer movement</h2></div>
-              <div className="cash-step-note"><strong>Step 2:</strong> Record money added to or removed from the drawer.</div>
+              <div className="pos-panel-header"><h2>Add or remove cash</h2></div>
+              <div className="cash-step-note">Record any cash added to or removed from the drawer.</div>
               <form onSubmit={recordMovement} className="cash-form-stack">
                 <div className="cash-toggle-row">
                   <button type="button" className={movementType === 'WITHDRAWAL' ? 'active' : ''} onClick={() => setMovementType('WITHDRAWAL')}>Withdrawal</button>
@@ -188,8 +191,8 @@ export default function CashDrawerPage({ onSessionChange }) {
             </div>
 
             <div className="pos-panel cash-close-card cash-step-card">
-              <div className="pos-panel-header"><h2>Close and reconcile</h2></div>
-              <div className="cash-step-note"><strong>Step 3:</strong> Count the drawer and compare it with the expected cash before closing.</div>
+              <div className="pos-panel-header"><h2>Close shift</h2></div>
+              <div className="cash-step-note">Count the drawer and enter the final amount to finish the shift.</div>
               <form onSubmit={closeDrawer} className="cash-form-stack">
                 <label>Actual closing cash<input className="form-control" type="number" min="0" step="0.01" value={closingCash} onChange={(event) => setClosingCash(event.target.value)} placeholder="Count the drawer" required /></label>
                 <div className={`variance-preview ${closingCash === '' ? '' : closingVariance === 0 ? 'is-balanced' : closingVariance > 0 ? 'is-over' : 'is-short'}`}>
@@ -208,7 +211,7 @@ export default function CashDrawerPage({ onSessionChange }) {
       )}
 
       <div className="pos-panel cash-history-panel">
-        <div className="pos-panel-header"><h2>Reconciliation history</h2><span>Last 100 sessions</span></div>
+        <div className="pos-panel-header"><h2>Previous shifts</h2><span>Last 100 sessions</span></div>
         <div className="cash-history-table-wrap"><table className="cash-history-table"><thead><tr><th>Opened</th><th>Cashier</th><th>Opening</th><th>Expected</th><th>Closing</th><th>Variance</th><th>Status</th></tr></thead><tbody>{history.length ? history.map((item) => <tr key={item.id}><td>{formatDateTime(item.openedAt)}</td><td>{item.cashier?.fullName || item.cashier?.username || '—'}</td><td>{formatCurrency(item.openingCash)}</td><td>{item.expectedCash == null ? '—' : formatCurrency(item.expectedCash)}</td><td>{item.closingCash == null ? '—' : formatCurrency(item.closingCash)}</td><td className={numberValue(item.variance) < 0 ? 'variance-negative' : numberValue(item.variance) > 0 ? 'variance-positive' : ''}>{item.variance == null ? '—' : formatCurrency(item.variance)}</td><td><span className={`status-pill ${item.status === 'OPEN' ? 'status-open' : 'status-closed'}`}>{item.status}</span></td></tr>) : <tr><td colSpan="7" className="empty-state">No cash sessions yet.</td></tr>}</tbody></table></div>
       </div>
     </section>
