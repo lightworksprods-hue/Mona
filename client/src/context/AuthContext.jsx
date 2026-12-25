@@ -2,6 +2,19 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import { api } from '../services/api';
 
 const DEVICE_ID_KEY = 'mona_device_id';
+const AUTH_TOKEN_KEY = 'pos_token';
+const AUTH_USER_KEY = 'pos_user';
+
+function getStoredAuthValue(key) {
+  return localStorage.getItem(key) || sessionStorage.getItem(key);
+}
+
+function clearStoredAuth() {
+  localStorage.removeItem(AUTH_TOKEN_KEY);
+  localStorage.removeItem(AUTH_USER_KEY);
+  sessionStorage.removeItem(AUTH_TOKEN_KEY);
+  sessionStorage.removeItem(AUTH_USER_KEY);
+}
 
 function getDeviceIdentity() {
   let deviceId = localStorage.getItem(DEVICE_ID_KEY);
@@ -31,13 +44,13 @@ const AuthContext = createContext({
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => {
     try {
-      const saved = localStorage.getItem('pos_user');
+      const saved = getStoredAuthValue(AUTH_USER_KEY);
       return saved ? JSON.parse(saved) : null;
     } catch {
       return null;
     }
   });
-  const [token, setToken] = useState(() => localStorage.getItem('pos_token') || null);
+  const [token, setToken] = useState(() => getStoredAuthValue(AUTH_TOKEN_KEY));
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -54,7 +67,12 @@ export function AuthProvider({ children }) {
       try {
         const res = await api.getMe();
         setUser(res.data.user);
-        localStorage.setItem('pos_user', JSON.stringify(res.data.user));
+        const userData = JSON.stringify(res.data.user);
+        if (localStorage.getItem(AUTH_TOKEN_KEY)) {
+          localStorage.setItem(AUTH_USER_KEY, userData);
+        } else {
+          sessionStorage.setItem(AUTH_USER_KEY, userData);
+        }
       } catch {
         logout();
       } finally {
@@ -72,21 +90,22 @@ export function AuthProvider({ children }) {
     return () => window.removeEventListener('auth_change', handleAuthChange);
   }, [token]);
 
-  const login = async (username, password) => {
+  const login = async (username, password, rememberMe = false) => {
     const res = await api.login({ username, password, ...getDeviceIdentity() });
     const { token: receivedToken, user: receivedUser } = res.data;
     setToken(receivedToken);
     setUser(receivedUser);
-    localStorage.setItem('pos_token', receivedToken);
-    localStorage.setItem('pos_user', JSON.stringify(receivedUser));
+    clearStoredAuth();
+    const storage = rememberMe ? localStorage : sessionStorage;
+    storage.setItem(AUTH_TOKEN_KEY, receivedToken);
+    storage.setItem(AUTH_USER_KEY, JSON.stringify(receivedUser));
     return receivedUser;
   };
 
   const logout = () => {
     setToken(null);
     setUser(null);
-    localStorage.removeItem('pos_token');
-    localStorage.removeItem('pos_user');
+    clearStoredAuth();
   };
 
   const isSuperAdmin = user?.role === 'SUPERADMIN';
