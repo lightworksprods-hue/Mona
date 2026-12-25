@@ -2,7 +2,7 @@ const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 const DEVICE_ID_KEY = 'mona_device_id';
 
 async function request(endpoint, options = {}) {
-  const token = localStorage.getItem('pos_token');
+  const token = localStorage.getItem('pos_token') || sessionStorage.getItem('pos_token');
 
   const headers = {
     'Content-Type': 'application/json',
@@ -26,6 +26,8 @@ async function request(endpoint, options = {}) {
       // Clear token if expired or unauthorized
       localStorage.removeItem('pos_token');
       localStorage.removeItem('pos_user');
+      sessionStorage.removeItem('pos_token');
+      sessionStorage.removeItem('pos_user');
       window.dispatchEvent(new Event('auth_change'));
     }
     const error = new Error(data.message || `Request failed with status ${response.status}`);

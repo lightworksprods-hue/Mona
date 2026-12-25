@@ -6,6 +6,7 @@ export default function LoginPage() {
   const { login } = useAuth();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [rememberMe, setRememberMe] = useState(() => localStorage.getItem('pos_remember_me') === 'true');
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
@@ -15,7 +16,8 @@ export default function LoginPage() {
     setErrorMessage('');
 
     try {
-      await login(username.trim(), password);
+      localStorage.setItem('pos_remember_me', String(rememberMe));
+      await login(username.trim(), password, rememberMe);
     } catch (err) {
       setErrorMessage(err.code === 'DEVICE_NOT_AUTHORIZED'
         ? 'This device is not authorized. Ask an administrator to approve it.'
@@ -106,6 +108,26 @@ export default function LoginPage() {
               onChange={(e) => setPassword(e.target.value)}
             />
           </div>
+
+          <label
+            htmlFor="remember-me"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              color: 'var(--secondary-text)',
+              fontSize: '13px',
+              cursor: 'pointer',
+            }}
+          >
+            <input
+              id="remember-me"
+              type="checkbox"
+              checked={rememberMe}
+              onChange={(e) => setRememberMe(e.target.checked)}
+            />
+            Remember me
+          </label>
 
           <button
             id="btn-login"
